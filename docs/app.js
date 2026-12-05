@@ -1,5 +1,4 @@
-// Set this to the public Worker origin after deployment.
-const productionWorker = "";
+const productionWorker = "https://ai-word-problem-solver.hassangamal358.workers.dev";
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const workerOrigin = local ? "http://localhost:8787" : productionWorker;
 const form = document.querySelector("#solver");
