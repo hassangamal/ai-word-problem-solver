@@ -1,0 +1,17 @@
+name = "ai-word-problem-solver"
+main = "index.mjs"
+compatibility_date = "2025-11-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FRONTEND_ORIGIN = "https://hassangamal.github.io"
+OPENAI_MODEL = "gpt-4.1-mini"
+
+[[ratelimits]]
+name = "SOLVE_RATE_LIMIT"
+namespace_id = "184739"
+
+[ratelimits.simple]
+limit = 12
+period = 60
