@@ -2,6 +2,13 @@
 
 A one-page tutor for English and Arabic word problems involving addition, subtraction, multiplication, and division. Students can type a problem, take a photo, or upload an image. Workers AI transcribes photos and GPT-OSS interprets the story; the Worker computes the equations and final number using exact arithmetic. No OpenAI account or API key is required.
 
+## Try an image
+
+Download either sample and choose **Upload image** on the [live solver](https://hassangamal.github.io/ai-word-problem-solver/). The site reads and solves it automatically.
+
+- [English sample](docs/sample-problem-en.jpg) — expected answer: **5 EGP**.
+- [Arabic sample](docs/sample-problem-ar.jpg) — expected answer: **10 جنيه**, displayed right-to-left.
+
 ## API contract
 
 `POST /solve` with `Content-Type: application/json` and `{ "problem": "..." }`. The trimmed problem must be 1–2,000 characters; the entire body is capped at 16 KiB.
