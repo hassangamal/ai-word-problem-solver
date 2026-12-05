@@ -11,45 +11,47 @@
   <body>
     <main>
       <header class="intro">
-        <p class="eyebrow">Your math practice companion</p>
-        <h1>AI Word Problem Solver</h1>
-        <p>Write a math problem in your own words and see how to solve it, one step at a time.</p>
+        <div>
+          <p class="eyebrow">Math practice</p>
+          <h1>AI Word Problem Solver</h1>
+          <p>Type a problem or snap a photo to see the answer and how to work it out.</p>
+        </div>
         <p class="languages">English <span aria-hidden="true">·</span> <span lang="ar" dir="rtl">العربية</span></p>
       </header>
 
-      <form id="solver" class="card">
-        <div class="form-heading">
+      <div class="workspace">
+        <form id="solver" class="card">
           <label for="problem">Your word problem</label>
+          <textarea id="problem" dir="auto" required maxlength="2000" rows="5" aria-describedby="input-note"
+            placeholder="For example: Mohamed has 15 EGP and spends 5 EGP. How much is left?"></textarea>
+          <div class="actions">
+            <button id="solve" type="submit" class="primary">Solve</button>
+            <button id="clear" type="button" class="clear">Clear</button>
+          </div>
           <div class="examples" role="group" aria-label="Try an example">
+            <span aria-hidden="true">Try an example</span>
             <button id="example-en" type="button" class="example">English example</button>
             <button id="example-ar" type="button" class="example" lang="ar" dir="rtl">مثال بالعربية</button>
           </div>
-        </div>
-        <textarea id="problem" dir="auto" required maxlength="2000" rows="5" aria-describedby="input-note"></textarea>
-        <div class="actions">
-          <button id="solve" type="submit" class="primary">Solve</button>
-          <button id="clear" type="button" class="secondary">Clear</button>
-        </div>
-        <div class="photo-options">
-          <h2>Or solve from a photo</h2>
-          <p class="note">Capture or upload one clear English or Arabic problem. It will be solved automatically.</p>
-          <div class="actions">
-            <button id="take-photo" type="button" class="secondary">Take photo</button>
-            <button id="upload-photo" type="button" class="secondary">Upload image</button>
+          <div class="photo-options">
+            <h2>Or solve from a photo</h2>
+            <p class="note">Use a clear photo of one problem. It will be solved automatically.</p>
+            <div class="actions">
+              <button id="take-photo" type="button" class="secondary">Take photo</button>
+              <button id="upload-photo" type="button" class="secondary">Upload image</button>
+            </div>
+            <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+            <input id="photo" type="file" accept="image/*" hidden>
           </div>
-          <input id="camera" type="file" accept="image/*" capture="environment" hidden>
-          <input id="photo" type="file" accept="image/*" hidden>
-        </div>
-        <p id="input-note" class="note">Submit only the problem. Text and photos are sent to Cloudflare Workers AI, so leave out personal information.</p>
-      </form>
+          <p id="input-note" class="note">Text and photos are sent to Cloudflare Workers AI. Leave out personal information.</p>
+        </form>
 
-      <section id="output" class="card" aria-labelledby="output-title">
-        <h2 id="output-title">Solution</h2>
-        <div id="status" role="status" aria-atomic="true">
-          <p>Enter a word problem above to see the solution here.</p>
-        </div>
-        <div id="results" hidden></div>
-      </section>
+        <section id="output" class="card" aria-labelledby="output-title">
+          <h2 id="output-title">Solution</h2>
+          <p id="status" role="status" aria-atomic="true">Type a problem, try an example, or add a photo to get started.</p>
+          <div id="results" hidden></div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

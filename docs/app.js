@@ -16,7 +16,7 @@ const copy = {
     solution: "Solution", summary: "Understanding the problem", given: "Given information",
     question: "Question", operation: "Mathematical operation", equation: "Equation",
     steps: "Step-by-step explanation", answer: "Final answer", working: "Solving…",
-    empty: "Enter a word problem above to see the solution here.", finished: "Solution ready.",
+    empty: "Type a problem, try an example, or add a photo to get started.", finished: "Solution ready.",
     clarify: "A detail is missing", unsupported: "Try a different problem",
     input: "Enter a problem with 1–2,000 characters.",
     rate: "Too many requests. Wait a minute and try again.",
@@ -32,7 +32,7 @@ const copy = {
     solution: "الحل", summary: "فهم المسألة", given: "المعطيات",
     question: "المطلوب", operation: "العملية الحسابية", equation: "المعادلة",
     steps: "خطوات الحل", answer: "الإجابة النهائية", working: "جارٍ الحل…",
-    empty: "اكتب مسألة كلامية أعلاه لعرض الحل هنا.", finished: "الحل جاهز.",
+    empty: "اكتب مسألة أو جرّب مثالًا أو أضف صورة للبدء.", finished: "الحل جاهز.",
     clarify: "نحتاج إلى معلومة إضافية", unsupported: "جرّب مسألة أخرى",
     input: "اكتب مسألة لا تزيد عن ٢٠٠٠ حرف.",
     rate: "طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
@@ -75,6 +75,9 @@ function group(label, className = "") {
 function render(data) {
   setLanguage(data.language);
   const labels = copy[data.language];
+  if (data.status === "solved") {
+    appendText(group(labels.answer, "answer"), "p", data.finalAnswer).dir = "auto";
+  }
   if (data.transcription) {
     appendText(group(labels.transcription), "p", data.transcription).dir = "auto";
     results.hidden = false;
@@ -94,7 +97,6 @@ function render(data) {
     const item = appendText(steps, "li", explanation);
     appendText(item, "div", equation, "equation").dir = "ltr";
   }
-  appendText(group(labels.answer, "answer"), "p", data.finalAnswer).dir = "auto";
   results.hidden = false;
   setStatus(labels.finished);
 }
