@@ -111,3 +111,42 @@ test("reports the daily free quota separately from per-IP rate limiting", async 
   assert.equal(response.status, 429);
   assert.deepEqual(await response.json(), { error: "daily_limit" });
 });
+
+function photoRequest(bytes = Uint8Array.of(255, 216, 255, 255, 217)) {
+  return new Request("https://solver.example/solve/photo", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "image/jpeg" },
+    body: bytes,
+  });
+}
+
+test("transcribes a photo and sends the original-language text to the verified solver", async () => {
+  const transcription = "مع محمد ١٥ جنيهًا. أنفق ٥ جنيهات. كم بقي معه؟";
+  const bindings = withModel({ ...solution, language: "ar", unit: "جنيه", calculations: [step("subtract", "15", "5")] });
+  const response = await worker.fetch(photoRequest(), {
+    ...env,
+    AI: { async run(model, input) {
+      if (model === "@cf/google/gemma-4-26b-a4b-it") {
+        assert.match(input.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,/);
+        return { choices: [{ finish_reason: "stop", message: { content: transcription } }] };
+      }
+      assert.equal(input.messages[1].content, transcription);
+      return bindings.AI.run(model, input);
+    } },
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.transcription, transcription);
+  assert.equal(body.finalAnswer, "10 جنيه");
+});
+
+test("rejects invalid, oversized, and unreadable photos without running the arithmetic model", async (t) => {
+  const run = t.mock.fn(async () => ({ choices: [{ message: { content: "UNREADABLE" } }] }));
+  const bindings = { ...env, AI: { run } };
+  const invalid = await worker.fetch(photoRequest(Uint8Array.of(1, 2, 3)), bindings);
+  const oversized = await worker.fetch(photoRequest(new Uint8Array(512 * 1024 + 1)), bindings);
+  const unreadable = await worker.fetch(photoRequest(), bindings);
+  assert.deepEqual([invalid.status, oversized.status, unreadable.status], [400, 413, 422]);
+  assert.deepEqual(await unreadable.json(), { error: "unreadable_image" });
+  assert.equal(run.mock.callCount(), 1);
+});
