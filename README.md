@@ -1,10 +1,12 @@
 # AI Word Problem Solver
 
-A one-page tutor for English and Arabic word problems involving addition, subtraction, multiplication, and division. GPT-OSS on Cloudflare Workers AI interprets the story; the Worker computes the equations and final number using exact arithmetic. No OpenAI account or API key is required.
+A one-page tutor for English and Arabic word problems involving addition, subtraction, multiplication, and division. Students can type a problem, take a photo, or upload an image. Workers AI transcribes photos and GPT-OSS interprets the story; the Worker computes the equations and final number using exact arithmetic. No OpenAI account or API key is required.
 
 ## API contract
 
 `POST /solve` with `Content-Type: application/json` and `{ "problem": "..." }`. The trimmed problem must be 1–2,000 characters; the entire body is capped at 16 KiB.
+
+`POST /solve/photo` with `Content-Type: image/jpeg` and the JPEG bytes, capped at 512 KiB. The page resizes and encodes input photos before uploading them. The endpoint returns the same solution with a `transcription` field, or `422` with `unreadable_image` if the model cannot read a complete problem. Review the transcription shown on the page: verified arithmetic does not guarantee the photo was read correctly.
 
 - `200`, `status: "solved"`: `language` (`en` or `ar`), `problemSummary`, `givenInformation`, `question`, `operation`, `equation`, `steps` (each with `explanation` and `equation`), and `finalAnswer`.
 - `200`, `status: "clarify"` or `"unsupported"`: `language` and a student-friendly `message`.
@@ -24,6 +26,6 @@ Use Node.js 22 or later and Python 3. From the project root:
 
 1. Create or use a personal Cloudflare account on **Workers Free**. Run `cd worker`, `npx wrangler@4 login`, and `npx wrangler@4 deploy`. If prompted, register a personal `workers.dev` subdomain. The configured frontend origin is `https://hassangamal.github.io`; update it in `wrangler.toml` for a different GitHub owner.
 2. Set `productionWorker` in `docs/app.js` to the deployed Worker origin, such as `https://ai-word-problem-solver.example.workers.dev`. Commit and push the change. In GitHub **Settings → Pages**, select **Deploy from a branch → main → /docs**.
-3. Open the Pages URL and solve the sample problem. Also try `مع محمد ١٥ جنيهًا. اشترى لعبة بـ٥ جنيهات. كم بقي معه؟` and a shopping problem that omits the price.
+3. Open the Pages URL and solve the English and Arabic examples. Also try a shopping problem that omits the price and upload a clear photo of a single problem. On a phone, check that **Take photo** opens the camera when the browser supports direct capture.
 
 The public endpoint uses an approximate per-IP limit; students sharing a network may share that limit. CORS only controls browser access. On Workers Free, [Workers AI has a daily allowance](https://developers.cloudflare.com/workers-ai/platform/pricing/) that resets at 00:00 UTC. Keep the account on Workers Free to avoid usage charges. At the end of the two-week run, disable the Worker’s public `workers.dev` route in **Settings → Domains & Routes**.
