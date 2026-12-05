@@ -20,6 +20,7 @@ const copy = {
     clarify: "A detail is missing", unsupported: "Try a different problem",
     input: "Enter a problem with 1–2,000 characters.",
     rate: "Too many requests. Wait a minute and try again.",
+    daily: "The solver has reached its free daily limit. Try again after 00:00 UTC.",
     unverified: "We couldn’t verify a solution. Try rephrasing the problem.",
     unavailable: "The solver is unavailable right now. Try again later.",
   },
@@ -31,6 +32,7 @@ const copy = {
     clarify: "نحتاج إلى معلومة إضافية", unsupported: "جرّب مسألة أخرى",
     input: "اكتب مسألة لا تزيد عن ٢٠٠٠ حرف.",
     rate: "طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
+    daily: "بلغنا الحد المجاني اليومي. حاول مرة أخرى بعد منتصف الليل بالتوقيت العالمي.",
     unverified: "لم نتمكن من التحقق من الحل. جرّب إعادة صياغة المسألة.",
     unavailable: "الحل غير متاح الآن. حاول مرة أخرى لاحقًا.",
   },
@@ -112,14 +114,17 @@ form.addEventListener("submit", async (event) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ problem: value }),
-      signal: controller.signal,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
     });
     const data = await response.json();
     if (pending !== controller) return;
     if (response.ok) {
       render(data);
     } else {
-      const messages = { invalid_input: labels.input, rate_limited: labels.rate, unverified: labels.unverified };
+      const messages = {
+        invalid_input: labels.input, rate_limited: labels.rate,
+        daily_limit: labels.daily, unverified: labels.unverified,
+      };
       setStatus(Object.hasOwn(messages, data.error) ? messages[data.error] : labels.unavailable, true);
     }
   } catch {
