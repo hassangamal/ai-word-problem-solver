@@ -30,7 +30,7 @@ p { margin: 0; }
   box-shadow: 0 6px 18px #18382d0a;
   overflow-wrap: anywhere;
 }
-.form-heading, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.form-heading, .examples, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .form-heading { justify-content: space-between; margin-bottom: 0.4rem; }
 label, button { font-weight: 700; }
 textarea {

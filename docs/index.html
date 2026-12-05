@@ -20,7 +20,10 @@
       <form id="solver" class="card">
         <div class="form-heading">
           <label for="problem">Your word problem</label>
-          <button id="example" type="button" class="example">Try an example</button>
+          <div class="examples" role="group" aria-label="Try an example">
+            <button id="example-en" type="button" class="example">English example</button>
+            <button id="example-ar" type="button" class="example" lang="ar" dir="rtl">مثال بالعربية</button>
+          </div>
         </div>
         <textarea id="problem" dir="auto" required maxlength="2000" rows="5" aria-describedby="input-note"></textarea>
         <p id="input-note" class="note">Use made-up names and avoid personal information. Your problem is sent to Cloudflare Workers AI.</p>

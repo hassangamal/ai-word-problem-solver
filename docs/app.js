@@ -149,6 +149,11 @@ function reset(value) {
 }
 
 document.querySelector("#clear").addEventListener("click", () => reset(""));
-document.querySelector("#example").addEventListener("click", () => {
+document.querySelector("#example-en").addEventListener("click", () => {
   reset("Mohamed has 15 EGP. He buys two apples for 5 EGP each. How much money does he have remaining?");
+  form.requestSubmit();
+});
+document.querySelector("#example-ar").addEventListener("click", () => {
+  reset("مع محمد ١٥ جنيهًا. اشترى لعبة بـ٥ جنيهات. كم بقي معه؟");
+  form.requestSubmit();
 });
