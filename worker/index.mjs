@@ -34,14 +34,21 @@ Use "solved" for a well-defined problem with one numeric answer that can be foun
 using addition, subtraction, multiplication, or division. Use "clarify" with one specific question
 if any necessary information is missing or ambiguous. Never invent a missing value or assumption.
 Use "unsupported" for unrelated requests or problems outside these capabilities.
-For "solved", summarize the story, list only relevant givens, restate the question, and provide the
+For "solved", summarize the story, list relevant givens with their meanings and units, restate the question, and provide the
 unit or currency of the final answer (empty if unitless). Use the plural form where appropriate.
 Each calculation must contain two operands: plain ASCII decimal strings (e.g. "2.50" or "-3"),
 or references to earlier results (e.g. "$1" for the first result). Use references for intermediate
 values. Use decimal constants only for values from the text or standard math/unit conversions.
 In each explanation, say what is being calculated and why; do not include any computed numbers,
 equations, or final answer. The service calculates results separately. The last calculation must
-answer the question. Use empty strings or arrays for fields that do not apply.`;
+answer the question. Use empty strings or arrays for fields that do not apply. Resolve clear typos
+from context when there is only one reasonable interpretation.
+For example, "Mina has 25 EGP and buys 3 pencils for 4 EGP each. How much does she have left?"
+should produce {"status":"solved","language":"en","problemSummary":"Mina starts with 25 EGP and buys pencils.",
+"givenInformation":["Starting money: 25 EGP","Number of pencils: 3","Price per pencil: 4 EGP"],
+"question":"How much money does Mina have left?","unit":"EGP","clarification":"",
+"calculations":[{"operation":"multiply","left":"3","right":"4","explanation":"Find the cost of all the pencils."},
+{"operation":"subtract","left":"25","right":"$1","explanation":"Subtract the total cost from Mina’s starting money."}]}.`;
 
 const operations = {
   en: { add: "Addition", subtract: "Subtraction", multiply: "Multiplication", divide: "Division" },
@@ -160,7 +167,8 @@ export default {
           { role: "system", content: instructions },
           { role: "user", content: problem },
         ],
-        max_tokens: 1600,
+        max_tokens: 2000,
+        temperature: 0.2,
         response_format: { type: "json_schema", json_schema: schema },
       });
     } catch (cause) {
