@@ -44,7 +44,11 @@ textarea {
   background: #fcfefc;
   color: inherit;
 }
+#solver > .actions { margin-top: 1rem; }
+.photo-options { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 0.85rem; }
+.photo-options h2 { font-size: 1.1rem; }
 .note { font-size: 0.88rem; color: var(--muted); margin: 0.55rem 0 1rem; }
+#input-note { margin-bottom: 0; }
 button { color: var(--accent); min-height: 44px; padding: 0.45rem 1rem; border-radius: 0.6rem; cursor: pointer; }
 .primary { color: #fff; background: var(--accent); border: 1px solid var(--accent); }
 .secondary { background: #fff; border: 1px solid var(--border); }

@@ -8,6 +8,7 @@ const status = document.querySelector("#status");
 const output = document.querySelector("#output");
 const title = document.querySelector("#output-title");
 const results = document.querySelector("#results");
+const maxPhotoSize = 512 * 1024;
 let pending;
 
 const copy = {
@@ -22,6 +23,10 @@ const copy = {
     daily: "The solver has reached its free daily limit. Try again after 00:00 UTC.",
     unverified: "We couldn’t verify a solution. Try rephrasing the problem.",
     unavailable: "The solver is unavailable right now. Try again later.",
+    transcription: "Read from your photo", reading: "Reading and solving your photo…",
+    photoFormat: "This image couldn’t be opened. Try a JPEG or PNG photo.",
+    photoSize: "This photo is too large. Try cropping it to just the problem.",
+    unreadable: "I couldn’t read one complete problem. Try a clearer photo that shows the whole question.",
   },
   ar: {
     solution: "الحل", summary: "فهم المسألة", given: "المعطيات",
@@ -34,6 +39,10 @@ const copy = {
     daily: "بلغنا الحد المجاني اليومي. حاول مرة أخرى بعد منتصف الليل بالتوقيت العالمي.",
     unverified: "لم نتمكن من التحقق من الحل. جرّب إعادة صياغة المسألة.",
     unavailable: "الحل غير متاح الآن. حاول مرة أخرى لاحقًا.",
+    transcription: "النص المقروء من صورتك", reading: "جارٍ قراءة الصورة وحل المسألة…",
+    photoFormat: "تعذّر فتح الصورة. جرّب صورة بصيغة JPEG أو PNG.",
+    photoSize: "الصورة كبيرة جدًا. جرّب قصّها لتشمل المسألة فقط.",
+    unreadable: "تعذّرت قراءة مسألة كاملة. جرّب صورة أوضح تُظهر السؤال كاملًا.",
   },
 };
 
@@ -66,6 +75,10 @@ function group(label, className = "") {
 function render(data) {
   setLanguage(data.language);
   const labels = copy[data.language];
+  if (data.transcription) {
+    appendText(group(labels.transcription), "p", data.transcription).dir = "auto";
+    results.hidden = false;
+  }
   if (data.status !== "solved") {
     setStatus(`${labels[data.status]}: ${data.message}`);
     return;
@@ -86,20 +99,11 @@ function render(data) {
   setStatus(labels.finished);
 }
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (pending) return;
-  const value = problem.value.trim();
-  const language = /\p{Script=Arabic}/u.test(value) ? "ar" : "en";
+async function runSolve(language, payload, photo = false) {
   const labels = copy[language];
   setLanguage(language);
   results.replaceChildren();
   results.hidden = true;
-  if (!value || value.length > 2000) {
-    setStatus(labels.input, true);
-    problem.focus();
-    return;
-  }
   if (!workerOrigin) {
     setStatus(labels.unavailable, true);
     return;
@@ -107,13 +111,19 @@ form.addEventListener("submit", async (event) => {
   const controller = new AbortController();
   pending = controller;
   solve.disabled = true;
-  setStatus(labels.working, false, true);
+  setStatus(photo ? labels.reading : labels.working, false, true);
   try {
-    const response = await fetch(`${workerOrigin}/solve`, {
+    const body = await payload();
+    if (pending !== controller) return;
+    if (!body || (photo && body.size > maxPhotoSize)) {
+      setStatus(labels.photoSize, true);
+      return;
+    }
+    const response = await fetch(`${workerOrigin}${photo ? "/solve/photo" : "/solve"}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ problem: value }),
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
+      headers: { "Content-Type": photo ? "image/jpeg" : "application/json" },
+      body,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(photo ? 60_000 : 30_000)]),
     });
     const data = await response.json();
     if (pending !== controller) return;
@@ -123,18 +133,55 @@ form.addEventListener("submit", async (event) => {
       const messages = {
         invalid_input: labels.input, rate_limited: labels.rate,
         daily_limit: labels.daily, unverified: labels.unverified,
+        invalid_image: labels.photoFormat, body_too_large: photo ? labels.photoSize : labels.input,
+        unreadable_image: labels.unreadable,
       };
       setStatus(Object.hasOwn(messages, data.error) ? messages[data.error] : labels.unavailable, true);
     }
-  } catch {
-    if (pending === controller) setStatus(labels.unavailable, true);
+  } catch (error) {
+    if (pending === controller) {
+      setStatus(error.name === "EncodingError" ? labels.photoFormat : labels.unavailable, true);
+    }
   } finally {
     if (pending === controller) {
       pending = undefined;
       solve.disabled = false;
     }
   }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (pending) return;
+  const value = problem.value.trim();
+  const language = /\p{Script=Arabic}/u.test(value) ? "ar" : "en";
+  if (!value || value.length > 2000) {
+    reset(problem.value);
+    setLanguage(language);
+    setStatus(copy[language].input, true);
+    return;
+  }
+  void runSolve(language, () => JSON.stringify({ problem: value }));
 });
+
+async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const encode = (quality) => new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    const jpeg = await encode(0.86);
+    return jpeg?.size > maxPhotoSize ? await encode(0.65) : jpeg;
+  } finally {
+    bitmap.close();
+  }
+}
 
 function reset(value) {
   pending?.abort();
@@ -149,6 +196,26 @@ function reset(value) {
 }
 
 document.querySelector("#clear").addEventListener("click", () => reset(""));
+
+for (const [buttonId, inputId] of [["take-photo", "camera"], ["upload-photo", "photo"]]) {
+  const input = document.querySelector(`#${inputId}`);
+  document.querySelector(`#${buttonId}`).addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = "";
+    const language = output.lang === "ar" ? "ar" : "en";
+    reset(problem.value);
+    void runSolve(language, async () => {
+      try {
+        return await preparePhoto(file);
+      } catch {
+        throw new DOMException("The browser could not decode the photo.", "EncodingError");
+      }
+    }, true);
+  });
+}
+
 document.querySelector("#example-en").addEventListener("click", () => {
   reset("Mohamed has 15 EGP. He buys two apples for 5 EGP each. How much money does he have remaining?");
   form.requestSubmit();

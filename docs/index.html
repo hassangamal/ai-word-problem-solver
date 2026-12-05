@@ -26,11 +26,21 @@
           </div>
         </div>
         <textarea id="problem" dir="auto" required maxlength="2000" rows="5" aria-describedby="input-note"></textarea>
-        <p id="input-note" class="note">Use made-up names and avoid personal information. Your problem is sent to Cloudflare Workers AI.</p>
         <div class="actions">
           <button id="solve" type="submit" class="primary">Solve</button>
           <button id="clear" type="button" class="secondary">Clear</button>
         </div>
+        <div class="photo-options">
+          <h2>Or solve from a photo</h2>
+          <p class="note">Capture or upload one clear English or Arabic problem. It will be solved automatically.</p>
+          <div class="actions">
+            <button id="take-photo" type="button" class="secondary">Take photo</button>
+            <button id="upload-photo" type="button" class="secondary">Upload image</button>
+          </div>
+          <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+          <input id="photo" type="file" accept="image/*" hidden>
+        </div>
+        <p id="input-note" class="note">Submit only the problem. Text and photos are sent to Cloudflare Workers AI, so leave out personal information.</p>
       </form>
 
       <section id="output" class="card" aria-labelledby="output-title">
