@@ -2,6 +2,7 @@ import { calculate } from "./arithmetic.mjs";
 
 const maxBodySize = 16 * 1024;
 const tooLarge = Symbol("body too large");
+const model = "@cf/openai/gpt-oss-20b";
 const text = { type: "string" };
 const list = (items) => ({ type: "array", items });
 const choices = (...values) => ({ type: "string", enum: values });
@@ -95,6 +96,16 @@ function formatAnswer(answer) {
   };
 }
 
+function modelAnswer(result) {
+  if (result.status && result.status !== "completed") throw new Error("Incomplete model output");
+  if (result.response && typeof result.response === "object") return result.response;
+  const content = result.output?.filter((item) => item.type === "message").flatMap((item) => item.content);
+  const text = result.response
+    ?? content?.filter((item) => item.type === "output_text").map((item) => item.text).join("")
+    ?? result.choices?.[0]?.message?.content;
+  return JSON.parse(text);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -133,7 +144,6 @@ export default {
     const problem = typeof body?.problem === "string" ? body.problem.trim() : "";
     if (!problem || problem.length > 2000) return error("invalid_input", 400);
 
-    if (!env.OPENAI_API_KEY) return error("unavailable", 503);
     try {
       const key = request.headers.get("CF-Connecting-IP") || "local";
       if (!(await env.SOLVE_RATE_LIMIT.limit({ key })).success) {
@@ -143,39 +153,28 @@ export default {
       return error("unavailable", 503);
     }
 
-    const signal = AbortSignal.timeout(20_000);
+    let result;
     try {
-      const upstream = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: env.OPENAI_MODEL,
-          instructions,
-          input: problem,
-          store: false,
-          max_output_tokens: 1600,
-          text: { format: { type: "json_schema", name: "word_problem", strict: true, schema } },
-        }),
-        signal,
+      result = await env.AI.run(model, {
+        messages: [
+          { role: "system", content: instructions },
+          { role: "user", content: problem },
+        ],
+        max_tokens: 1600,
+        response_format: { type: "json_schema", json_schema: schema },
       });
-      if (!upstream.ok) {
-        await upstream.body?.cancel();
-        return error("unavailable", 503);
+    } catch (cause) {
+      const code = String(cause?.code ?? "");
+      const message = String(cause?.message ?? "");
+      if (code === "3036" || /\b3036\b|daily free allocation/i.test(message)) {
+        return error("daily_limit", 429);
       }
-      const result = await upstream.json();
-      const content = result.output
-        ?.filter((item) => item.type === "message")
-        .flatMap((item) => item.content);
-      if (result.status !== "completed" || !content || content.some((item) => item.type === "refusal")) {
-        return error("unverified", 502);
-      }
-      const output = content.filter((item) => item.type === "output_text").map((item) => item.text).join("");
-      return Response.json(formatAnswer(JSON.parse(output)), { headers });
+      if (code === "3007" || /\b3007\b/.test(message)) return error("timeout", 504);
+      return error("unavailable", 503);
+    }
+    try {
+      return Response.json(formatAnswer(modelAnswer(result)), { headers });
     } catch {
-      if (signal.aborted) return error("timeout", 504);
       return error("unverified", 502);
     }
   },

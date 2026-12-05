@@ -6,7 +6,9 @@ preview_urls = false
 
 [vars]
 FRONTEND_ORIGIN = "https://hassangamal.github.io"
-OPENAI_MODEL = "gpt-4.1-mini"
+
+[ai]
+binding = "AI"
 
 [[ratelimits]]
 name = "SOLVE_RATE_LIMIT"
